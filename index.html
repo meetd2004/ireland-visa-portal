@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- SEO Meta Tags -->
+    <title>Ireland Visa Decisions Portal & Weekly Decision Lookup</title>
+    <meta name="description" content="An interactive, data-driven dashboard exploring official statistics for Irish visa applications, approvals, refusals, alongside a weekly decisions lookup tool.">
+    <meta name="keywords" content="Ireland, Visa, Statistics, Decisions, Immigration, Dashboard, Data Visualization, Visa Lookup">
+    
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <!-- Welcome/Landing Splash Overlay -->
+    <div class="landing-splash" id="landing-splash">
+        <div class="landing-brand">
+            <img src="irish_imm_logo.png" alt="Irish Immigration Logo" class="landing-logo">
+            <h1 class="landing-title">Ireland Visa Decisions Portal</h1>
+            <p class="landing-subtitle">Official Immigration Statistics & Weekly Decision Sheets (2017 - 2026)</p>
+        </div>
+        <div class="landing-enter-btn" id="landing-enter-btn">
+            <span>Scroll or Click to Explore</span>
+            <i data-lucide="chevron-down" class="landing-arrow-icon"></i>
+        </div>
+    </div>
+
+    <div class="app-container">
+        <!-- Header Section -->
+        <header class="animate-fade-in" style="animation-delay: 0s;">
+            <div class="brand">
+                <div class="brand-logo" style="background: none; box-shadow: none;">
+                    <img src="irish_imm_logo.png" alt="Irish Immigration Logo" style="width: 100%; height: 100%; object-fit: contain; border-radius: var(--radius-md);">
+                </div>
+                <div class="brand-text">
+                    <h1 id="app-title">Ireland Visa Decisions Portal</h1>
+                    <p>Official Immigration Statistics & Weekly Decision Sheets (2017 - 2026)</p>
+                </div>
+            </div>
+            
+            <div class="status-badge" id="api-status-container">
+                <div class="status-dot" id="api-status-dot"></div>
+                <span id="api-status-text">Loading dataset...</span>
+            </div>
+        </header>
+
+        <!-- Sticky Navigation Tabs -->
+        <nav class="tabs-nav animate-fade-in" style="animation-delay: 0.05s;">
+            <button class="tab-btn active" data-tab="analytics">
+                <i data-lucide="bar-chart-3" style="width: 18px; height: 18px;"></i>
+                <span>Analytics Dashboard</span>
+            </button>
+            <button class="tab-btn" data-tab="finder">
+                <i data-lucide="help-circle" style="width: 18px; height: 18px;"></i>
+                <span>Visa Finder ("Who Should Come?")</span>
+            </button>
+            <button class="tab-btn" data-tab="tracker">
+                <i data-lucide="search" style="width: 18px; height: 18px;"></i>
+                <span>Weekly Decision Lookup</span>
+            </button>
+            <button class="tab-btn" data-tab="info">
+                <i data-lucide="info" style="width: 18px; height: 18px;"></i>
+                <span>Ireland Visa Info</span>
+            </button>
+        </nav>
+
+        <!-- PANEL 1: Analytics Dashboard -->
+        <div id="panel-analytics" class="tab-panel active">
+            <!-- KPI Metrics Row -->
+            <section class="kpi-grid animate-fade-in" style="animation-delay: 0.1s;">
+                <div class="glass-card kpi-card received" id="kpi-received-card">
+                    <div class="kpi-content">
+                        <p>Total Received</p>
+                        <div class="kpi-value" id="kpi-received">-</div>
+                        <div class="kpi-trend" id="kpi-received-trend"></div>
+                    </div>
+                    <div class="kpi-icon">
+                        <i data-lucide="file-text"></i>
+                    </div>
+                </div>
+                
+                <div class="glass-card kpi-card granted" id="kpi-granted-card">
+                    <div class="kpi-content">
+                        <p>Total Approved</p>
+                        <div class="kpi-value" id="kpi-granted">-</div>
+                        <div class="kpi-trend" id="kpi-granted-trend"></div>
+                    </div>
+                    <div class="kpi-icon">
+                        <i data-lucide="check-circle-2"></i>
+                    </div>
+                </div>
+
+                <div class="glass-card kpi-card refused" id="kpi-refused-card">
+                    <div class="kpi-content">
+                        <p>Total Refused</p>
+                        <div class="kpi-value" id="kpi-refused">-</div>
+                        <div class="kpi-trend" id="kpi-refused-trend"></div>
+                    </div>
+                    <div class="kpi-icon">
+                        <i data-lucide="x-circle"></i>
+                    </div>
+                </div>
+
+                <div class="glass-card kpi-card rate" id="kpi-rate-card">
+                    <div class="kpi-content">
+                        <p>Approval Rate</p>
+                        <div class="kpi-value" id="kpi-rate">-%</div>
+                        <div class="kpi-trend" id="kpi-rate-trend"></div>
+                    </div>
+                    <div class="kpi-icon">
+                        <i data-lucide="trending-up"></i>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Filters Section -->
+            <section class="glass-card filters-panel animate-fade-in" style="animation-delay: 0.15s;">
+                <div class="filter-group">
+                    <span class="filter-label">Search Nationality:</span>
+                    <div class="search-container" id="search-container">
+                        <div class="search-input-wrapper">
+                            <i data-lucide="search" class="search-icon" style="width: 18px; height: 18px;"></i>
+                            <input type="text" id="nationality-search" class="search-input" placeholder="Type a nationality (e.g. India, Nigeria)..." autocomplete="off">
+                            <button class="clear-search-btn" id="clear-search-btn" style="display: none;">
+                                <i data-lucide="x" style="width: 16px; height: 16px;"></i>
+                            </button>
+                        </div>
+                        <div class="autocomplete-dropdown" id="autocomplete-results"></div>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <span class="filter-label">Visa Category:</span>
+                    <div class="segmented-control" id="visa-type-control">
+                        <button class="segment-btn active" data-type="all">All Types</button>
+                        <button class="segment-btn" data-type="short">Short Term</button>
+                        <button class="segment-btn" data-type="long">Long Term</button>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <span class="filter-label">Target Year:</span>
+                    <select class="custom-select" id="year-select">
+                        <option value="all">All Years (2017-2026)</option>
+                        <option value="2026">2026</option>
+                        <option value="2025">2025</option>
+                        <option value="2024">2024</option>
+                        <option value="2023">2023</option>
+                        <option value="2022">2022</option>
+                        <option value="2021">2021</option>
+                        <option value="2020">2020</option>
+                        <option value="2019">2019</option>
+                        <option value="2018">2018</option>
+                        <option value="2017">2017</option>
+                    </select>
+                </div>
+            </section>
+
+            <!-- Charts Grid Section -->
+            <section class="charts-grid animate-fade-in" style="animation-delay: 0.2s;">
+                <div class="glass-card chart-card-lg">
+                    <div class="chart-header">
+                        <div>
+                            <h3 id="trends-chart-title">
+                                <i data-lucide="line-chart" style="color: var(--accent-emerald); width: 18px; height: 18px;"></i>
+                                Visa Approvals & Refusals Trends
+                            </h3>
+                            <p class="chart-subtitle">Annual change in percentage rates over time</p>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="trendsChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="glass-card chart-card-sm">
+                    <div class="chart-header">
+                        <div>
+                            <h3 id="volume-chart-title">
+                                <i data-lucide="bar-chart-3" style="color: var(--accent-amber); width: 18px; height: 18px;"></i>
+                                Decision Volumetrics
+                            </h3>
+                            <p class="chart-subtitle">Total applications, approvals, and refusals</p>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="volumeChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Data Table Section -->
+            <section class="glass-card table-section animate-fade-in" style="animation-delay: 0.25s;">
+                <div class="table-header-row">
+                    <div class="table-title">
+                        <i data-lucide="list" style="color: var(--accent-blue); width: 22px; height: 22px;"></i>
+                        <h2>Visa Decisions by Nationality</h2>
+                    </div>
+                    <span class="pagination-info" id="table-record-count">Showing 0 rows</span>
+                </div>
+
+                <div class="table-wrapper">
+                    <table id="visa-data-table">
+                        <thead>
+                            <tr>
+                                <th id="th-nationality" data-col="nationality">Nationality</th>
+                                <th id="th-type" data-col="type">Visa Category</th>
+                                <th id="th-received" class="number-col" data-col="received">Received</th>
+                                <th id="th-granted" class="number-col" data-col="granted">Approved</th>
+                                <th id="th-refused" class="number-col" data-col="refused">Refused</th>
+                                <th id="th-rate" class="number-col" data-col="rate">Approval Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body"></tbody>
+                    </table>
+                </div>
+
+                <div class="pagination-container">
+                    <div class="pagination-info" id="pagination-info">Showing Page 1 of 1</div>
+                    <div class="pagination-controls">
+                        <button class="pagination-btn" id="prev-page-btn" disabled>
+                            <i data-lucide="chevron-left" style="width: 18px; height: 18px;"></i>
+                        </button>
+                        <button class="pagination-btn" id="next-page-btn" disabled>
+                            <i data-lucide="chevron-right" style="width: 18px; height: 18px;"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- PANEL 2: Visa Finder -->
+        <div id="panel-finder" class="tab-panel">
+            <div class="finder-layout">
+                <!-- Inputs Side Card -->
+                <div class="glass-card finder-form-card">
+                    <div class="finder-header">
+                        <i data-lucide="sparkles" style="color: var(--accent-amber); width: 24px; height: 24px;"></i>
+                        <h2>Travel Eligibility Guide</h2>
+                    </div>
+                    <p class="finder-intro">Find out what Irish visa you need based on your purpose, and check your nationality's historical approval statistics directly from our data.</p>
+                    
+                    <form id="visa-finder-form" onsubmit="return false;">
+                        <div class="form-item">
+                            <label for="finder-nationality">Your Nationality:</label>
+                            <div class="search-container" id="finder-search-container">
+                                <div class="search-input-wrapper">
+                                    <i data-lucide="globe" class="search-icon" style="width: 18px; height: 18px;"></i>
+                                    <input type="text" id="finder-nationality" class="search-input" placeholder="Type nationality (e.g. India, Nigeria)..." autocomplete="off" required>
+                                </div>
+                                <div class="autocomplete-dropdown" id="finder-autocomplete-results"></div>
+                            </div>
+                        </div>
+
+                        <div class="form-item">
+                            <label for="finder-purpose">Purpose of Travel:</label>
+                            <select class="custom-select full-width" id="finder-purpose" required>
+                                <option value="" disabled selected>Select purpose of visit...</option>
+                                <option value="tourism">Tourism / Holiday / Sightseeing</option>
+                                <option value="study">Study / Training (Degree or English course)</option>
+                                <option value="work">Employment / Business (Working Holiday or Employment Permit)</option>
+                                <option value="family">Join Family Member (Spouse, Child, Dependant)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-item">
+                            <label>Duration of Stay:</label>
+                            <div class="segmented-control full-width" id="finder-duration-control">
+                                <button type="button" class="segment-btn active" data-duration="short">Short Stay (≤ 90 days)</button>
+                                <button type="button" class="segment-btn" data-duration="long">Long Stay (> 90 days)</button>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="finder-submit-btn" id="finder-submit-btn">
+                            <i data-lucide="search" style="width: 18px; height: 18px;"></i>
+                            Find Visa Eligibility
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Outputs Display Card -->
+                <div class="glass-card finder-result-card" id="finder-result-panel">
+                    <!-- Default state -->
+                    <div class="finder-empty-state" id="finder-empty-state">
+                        <i data-lucide="compass" class="empty-icon animate-pulse"></i>
+                        <h3>Ready to Query</h3>
+                        <p>Fill out the travel form on the left to see recommended visa categories, entry requirements, and dynamic historical datasets for your country.</p>
+                    </div>
+
+                    <!-- Populated result state -->
+                    <div class="finder-result-content" id="finder-result-content" style="display: none;">
+                        <div class="result-header-details" style="margin-bottom: 1.5rem;">
+                            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600; letter-spacing: 0.08em; margin-bottom: 0.35rem;">Recommended Category</div>
+                            <h2 id="result-visa-name" style="font-size: 1.45rem; color: white; font-weight: 700; margin-bottom: 0.5rem; line-height: 1.3;">Recommended Visa</h2>
+                            <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-secondary);">
+                                <span>Visa Classification:</span>
+                                <span id="result-visa-class" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.2); padding: 0.25rem 0.6rem; border-radius: 4px; color: var(--accent-emerald); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em;">Short Stay 'C'</span>
+                            </div>
+                        </div>
+
+                        <div class="success-rate-container">
+                            <div class="success-rate-text">
+                                <h3>Historical Success Rate</h3>
+                                <p>Average approval rate for applicants of your nationality for this category (2017-2026).</p>
+                                <div class="success-rate-val" id="result-success-rate">94.2%</div>
+                            </div>
+                            <div class="success-radial-wrapper">
+                                <svg class="radial-ring" viewBox="0 0 100 100">
+                                    <circle class="ring-bg" cx="50" cy="50" r="40" />
+                                    <circle class="ring-fill" id="ring-fill-meter" cx="50" cy="50" r="40" stroke-dasharray="251.2" stroke-dashoffset="251.2" />
+                                </svg>
+                            </div>
+                        </div>
+
+                        <div class="results-stats-row">
+                            <div class="res-stat">
+                                <div class="lbl">Total Applications</div>
+                                <div class="val" id="result-total-received">0</div>
+                            </div>
+                            <div class="res-stat">
+                                <div class="lbl">Approved</div>
+                                <div class="val" id="result-total-approved" style="color: var(--accent-emerald);">0</div>
+                            </div>
+                            <div class="res-stat">
+                                <div class="lbl">Refused</div>
+                                <div class="val" id="result-total-refused" style="color: var(--accent-crimson);">0</div>
+                            </div>
+                        </div>
+
+                        <div class="result-details">
+                            <h4>
+                                <i data-lucide="clipboard-list" style="color: var(--accent-emerald); width: 18px; height: 18px;"></i>
+                                Key Requirements & Next Steps
+                            </h4>
+                            <ul class="checklist" id="result-checklist">
+                                <!-- Populated dynamically -->
+                            </ul>
+                            
+                            <div class="alert-box note">
+                                <i data-lucide="info" style="width: 18px; height: 18px; flex-shrink: 0;"></i>
+                                <p><strong>Important Note:</strong> Approval rates show historical trends. Individual decisions are based on personal document submissions, financial stability, and ties to home country.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANEL 3: Weekly Decision Lookup -->
+        <div id="panel-tracker" class="tab-panel">
+            <div class="tracker-layout">
+                <!-- Search panel -->
+                <div class="glass-card tracker-main-card">
+                    <div class="finder-header">
+                        <i data-lucide="search" style="color: var(--accent-blue); width: 24px; height: 24px;"></i>
+                        <h2>Weekly Decisions Lookup</h2>
+                    </div>
+                    <p class="finder-intro">Enter your 8-digit AVATS application number to check the latest weekly decisions report issued by the Irish Visa Office.</p>
+                    
+                    <form id="app-tracker-form" onsubmit="return false;" style="margin-bottom: 2rem;">
+                        <div class="form-item">
+                            <label for="tracker-id">Application Reference Number (8-digit):</label>
+                            <div class="search-input-wrapper" style="margin-bottom: 1rem;">
+                                <i data-lucide="hash" class="search-icon" style="width: 18px; height: 18px;"></i>
+                                <input type="text" id="tracker-id" class="search-input" placeholder="e.g. 74839201" required>
+                            </div>
+                            <span class="filter-label" style="font-size: 0.75rem; color: var(--text-muted);">
+                                Try searching pre-loaded decisions: <code>63948201</code>, <code>74839201</code>, <code>83920491</code>, <code>92039481</code>, <code>54930219</code>, <code>39201948</code>
+                            </span>
+                        </div>
+                        <button type="submit" class="finder-submit-btn" id="tracker-submit-btn">
+                            <i data-lucide="search" style="width: 18px; height: 18px;"></i>
+                            Search Weekly Report
+                        </button>
+                    </form>
+
+                    <!-- Status Display Screen -->
+                    <div class="tracker-status-result" id="tracker-status-result" style="display: none; margin-top: 1rem;">
+                        <!-- Match Result Card -->
+                        <div id="lookup-match-result" style="display: none;">
+                            <div class="success-rate-container" id="lookup-result-card-container" style="flex-direction: column; align-items: stretch; gap: 1rem; border-left: 5px solid var(--accent-emerald);">
+                                <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                                    <span class="visa-result-badge" id="lookup-status-badge">GRANTED</span>
+                                </div>
+                                <div style="margin-top: 0.5rem;">
+                                    <p style="font-size: 0.85rem; color: var(--text-secondary);">Application Number:</p>
+                                    <h3 style="font-size: 1.6rem; color: white; font-family: 'JetBrains Mono', monospace;" id="lookup-app-number">-</h3>
+                                </div>
+                                <div style="display: flex; gap: 2rem; margin-top: 0.5rem; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 0.75rem;">
+                                    <div>
+                                        <p style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Visa Office</p>
+                                        <strong style="color: white; font-size: 0.9rem;" id="lookup-office">New Delhi</strong>
+                                    </div>
+                                    <div id="lookup-refusal-reason-col" style="display: none;">
+                                        <p style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Refusal Reason Codes</p>
+                                        <strong style="color: var(--accent-crimson); font-size: 0.9rem;" id="lookup-refusal-codes">-</strong>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Refusal description detail -->
+                            <div class="alert-box note" id="lookup-refusal-detail-box" style="display: none; margin-top: 1.25rem;">
+                                <i data-lucide="alert-triangle" style="width: 20px; height: 20px; flex-shrink: 0; color: var(--accent-crimson);"></i>
+                                <div>
+                                    <h4 style="color: white; font-size: 0.9rem; margin-bottom: 0.25rem;">Refusal Reason details</h4>
+                                    <p style="font-size: 0.8rem; line-height: 1.4; color: var(--text-secondary);" id="lookup-refusal-description">-</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Pending / No Match State -->
+                        <div id="lookup-pending-result" style="display: none;">
+                            <div class="alert-box note" style="border-left: 5px solid var(--accent-amber); background: rgba(245, 158, 11, 0.05); color: #fde047;">
+                                <i data-lucide="help-circle" style="width: 24px; height: 24px; flex-shrink: 0; color: var(--accent-amber);"></i>
+                                <div>
+                                    <h4 style="color: white; font-size: 0.95rem; margin-bottom: 0.25rem;">Decision Pending / Not Found</h4>
+                                    <p style="font-size: 0.85rem; line-height: 1.5; color: var(--text-secondary);">
+                                        This application number was not found in the latest weekly decision report.
+                                    </p>
+                                </div>
+                            </div>
+                            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 1rem; line-height: 1.5;">
+                                This indicates that your application dossier is still undergoing document verification and assessment by a visa officer. Irish Visa decisions are typically dispatched within **4 to 8 weeks** of receipt.
+                            </p>
+                            <div class="alert-box info" style="margin-top: 1rem;">
+                                <i data-lucide="info" style="width: 18px; height: 18px; flex-shrink: 0;"></i>
+                                <p><strong>Help Tip:</strong> Decisions reports are updated every Friday. If your application ID is not listed, please check back next Friday.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Refusal Codes Reference Table (Right side) -->
+                <div class="glass-card tracker-sub-card">
+                    <div class="finder-header">
+                        <i data-lucide="help-circle" style="color: var(--accent-amber); width: 24px; height: 24px;"></i>
+                        <h2>Refusal Codes Directory</h2>
+                    </div>
+                    <p class="finder-intro">The weekly decision sheets list code shorthand representing official reasons for application refusal. Use this directory to check code meanings.</p>
+                    
+                    <div class="sub-info-grid" style="background: transparent; border: none; padding: 0; gap: 0.6rem;">
+                        <div class="sub-info-item">
+                            <span class="lbl" style="font-weight: 600; color: white;">Code</span>
+                            <span class="val" style="font-weight: 600; color: white;">Shorthand Meaning</span>
+                        </div>
+                        <div class="sub-info-item">
+                            <span class="lbl" style="font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--accent-crimson);">F</span>
+                            <span class="val">Finances: Insufficient funds or lack of transaction history.</span>
+                        </div>
+                        <div class="sub-info-item">
+                            <span class="lbl" style="font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--accent-crimson);">OB</span>
+                            <span class="val">Obligations: Insufficient ties/obligation to return home.</span>
+                        </div>
+                        <div class="sub-info-item">
+                            <span class="lbl" style="font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--accent-crimson);">SP</span>
+                            <span class="val">Study Pathway: Selected study path is not logical or verified.</span>
+                        </div>
+                        <div class="sub-info-item">
+                            <span class="lbl" style="font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--accent-crimson);">CP</span>
+                            <span class="val">Conditions: Concern applicant will not comply with visa terms.</span>
+                        </div>
+                        <div class="sub-info-item">
+                            <span class="lbl" style="font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--accent-crimson);">ID</span>
+                            <span class="val">Documents: Inconsistencies or discrepancies in documentation.</span>
+                        </div>
+                        <div class="sub-info-item">
+                            <span class="lbl" style="font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--accent-crimson);">RE</span>
+                            <span class="val">Travel History: Prior visa refusals or negative travel history.</span>
+                        </div>
+                        <div class="sub-info-item">
+                            <span class="lbl" style="font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--accent-crimson);">PF</span>
+                            <span class="val">Public Funds: Concern applicant will depend on state funds.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANEL 4: Ireland Visa Info -->
+        <div id="panel-info" class="tab-panel">
+            <div class="info-layout">
+                <!-- Info Left (Educational Guide) -->
+                <div class="info-guide-main">
+                    <div class="glass-card welcome-card">
+                        <div class="welcome-header">
+                            <i data-lucide="book-open" style="color: var(--accent-emerald); width: 28px; height: 28px;"></i>
+                            <h2>Understanding Irish Visa Schemes</h2>
+                        </div>
+                        <p>Ireland has a clear division of visa types depending on your nationality and duration of stay. Below is an updated guide to help you navigate processing, fees, and categories.</p>
+                    </div>
+
+                    <!-- Accordion Section -->
+                    <div class="info-accordions">
+                        <!-- Accordion 1: Short Stay C -->
+                        <details class="glass-card info-accordion" open>
+                            <summary>
+                                <span>Short Stay 'C' Visas (≤ 90 Days)</span>
+                                <i data-lucide="chevron-down" class="accordion-arrow"></i>
+                            </summary>
+                            <div class="accordion-content">
+                                <p>If you plan to come to Ireland for 90 days or less, you must apply for a Short Stay 'C' Visa. This is for tourism, visiting family/friends, business meetings, or short study programs.</p>
+                                <ul>
+                                    <li><strong>Tourism Visa:</strong> Requires proof of accommodation, return flight booking, and self-funded bank statements showing at least €1,500 for the trip.</li>
+                                    <li><strong>Business Visa:</strong> Requires a letter of invitation from an Irish company and supporting letter from your home employer.</li>
+                                    <li><strong>Employment (Short stay):</strong> Allowed only under the Atypical Working Scheme or Van Der Elst transfers.</li>
+                                    <li><strong>Multiple Entry:</strong> Usually granted only if you have travelled to Ireland/UK/Schengen in the last 2 years.</li>
+                                </ul>
+                            </div>
+                        </details>
+
+                        <!-- Accordion 2: Long Stay D -->
+                        <details class="glass-card info-accordion">
+                            <summary>
+                                <span>Long Stay 'D' Visas (> 90 Days)</span>
+                                <i data-lucide="chevron-down" class="accordion-arrow"></i>
+                            </summary>
+                            <div class="accordion-content">
+                                <p>If you plan to stay in Ireland for more than 3 months (90 days) to study, work, or live with family, you must apply for a Long Stay 'D' Visa. Once in Ireland, you must register with immigration to get an <strong>Irish Residence Permit (IRP)</strong>.</p>
+                                <ul>
+                                    <li><strong>Study Visa:</strong> Must show enrollment in an eligible course on the ILEP list, payment of fees, and proof of funds (€10,000 minimum access per year of study).</li>
+                                    <li><strong>Work Visa:</strong> Must hold a valid Employment Permit (Critical Skills or General Employment) issued by the Department of Enterprise, Trade and Employment (DETE).</li>
+                                    <li><strong>Join Family:</strong> For spouses, civil partners, or children of Irish citizens or legal residents (subject to income thresholds).</li>
+                                </ul>
+                            </div>
+                        </details>
+
+                        <!-- Accordion 3: Transit Visas -->
+                        <details class="glass-card info-accordion">
+                            <summary>
+                                <span>Transit Visas & Direct Airside Rules</span>
+                                <i data-lucide="chevron-down" class="accordion-arrow"></i>
+                            </summary>
+                            <div class="accordion-content">
+                                <p>A Transit Visa is required by certain nationalities who are passing through an Irish airport to travel to another country. It does not allow you to leave the airport or go through border control.</p>
+                                <p>Citizens of countries like Afghanistan, Albania, Bangladesh, Cuba, Egypt, Ethiopia, Ghana, Iran, Iraq, Lebanon, Nigeria, Pakistan, Somalia, Sri Lanka, and Zimbabwe require transit visas to transit through Irish air borders.</p>
+                            </div>
+                        </details>
+
+                        <!-- Accordion 4: Processing Times & Fees -->
+                        <details class="glass-card info-accordion">
+                            <summary>
+                                <span>Processing Times, Fees & Appeals</span>
+                                <i data-lucide="chevron-down" class="accordion-arrow"></i>
+                            </summary>
+                            <div class="accordion-content">
+                                <p>Visa applications are usually processed in the order they are received. Processing times vary by office and time of year:</p>
+                                <ul>
+                                    <li><strong>Short Stay (C) Tourist/Business:</strong> 4 to 8 weeks.</li>
+                                    <li><strong>Long Stay (D) Study/Work:</strong> 6 to 10 weeks.</li>
+                                    <li><strong>Visa Fees:</strong> €60 for single entry, €100 for multiple entry, transit visas cost €25. (Exemptions apply to EU family members, and citizens of certain countries).</li>
+                                    <li><strong>Refusal Appeals:</strong> If refused, you can appeal the decision within 2 months. Appeals are free and must address all reasons listed in the refusal letter.</li>
+                                </ul>
+                            </div>
+                        </details>
+                    </div>
+                </div>
+
+                <!-- Info Right (Quick Resources Sidebar) -->
+                <div class="info-sidebar">
+                    <div class="glass-card resources-card">
+                        <h3>Official Resources</h3>
+                        <p class="sidebar-desc">Always check official portals for legal rules and online portal entries.</p>
+                        
+                        <div class="link-list">
+                            <a href="https://www.irishimmigration.ie/" target="_blank" class="resource-link">
+                                <i data-lucide="external-link"></i>
+                                <div>
+                                    <strong>Immigration Service Delivery</strong>
+                                    <span>Official visa guidelines & updates</span>
+                                </div>
+                            </a>
+                            
+                            <a href="https://www.visas.inis.gov.ie/avats/" target="_blank" class="resource-link">
+                                <i data-lucide="file-check"></i>
+                                <div>
+                                    <strong>AVATS Online Portal</strong>
+                                    <span>Irish Visa Application System</span>
+                                </div>
+                            </a>
+
+                            <a href="https://enterprise.gov.ie/en/What-We-Do/Workplace-and-Skills/Employment-Permits/" target="_blank" class="resource-link">
+                                <i data-lucide="briefcase"></i>
+                                <div>
+                                    <strong>Employment Permits DETE</strong>
+                                    <span>Apply for General / Critical Skills permits</span>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="glass-card contact-card">
+                        <h3>Embassy Support</h3>
+                        <p>If you need in-person document verification or biometric appointments, contact your nearest Irish embassy, consulate, or designated external agency (such as VFS Global).</p>
+                        <div class="alert-box info" style="margin-top: 1rem;">
+                            <i data-lucide="help-circle" style="width: 18px; height: 18px; flex-shrink: 0;"></i>
+                            <p>Most visa application centres require booking biometrics 2-3 months before travel.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer Section -->
+        <footer class="app-footer">
+            <p>© 2026 Meet Desai. All rights reserved.</p>
+            <p class="disclaimer">This portal provides independent statistical analysis and weekly decision lookups. It is not affiliated with the Irish Naturalisation and Immigration Service or any government agency.</p>
+        </footer>
+    </div>
+
+    <!-- Country Detail Drawer -->
+    <div class="drawer-overlay" id="drawer-overlay"></div>
+    <div class="drawer" id="drawer">
+        <div class="drawer-header">
+            <div class="drawer-title-group">
+                <h2 id="drawer-country-name">Nationality Detail</h2>
+                <span class="type-badge long" id="drawer-visa-type">Visa Type</span>
+            </div>
+            <button class="drawer-close" id="drawer-close-btn">
+                <i data-lucide="x" style="width: 24px; height: 24px;"></i>
+            </button>
+        </div>
+        <div class="drawer-body">
+            <div class="drawer-stats-grid">
+                <div class="drawer-stat-card">
+                    <p>Total Received</p>
+                    <div class="val" id="drawer-received">-</div>
+                </div>
+                <div class="drawer-stat-card">
+                    <p>Total Approved</p>
+                    <div class="val" id="drawer-granted">-</div>
+                </div>
+                <div class="drawer-stat-card">
+                    <p>Total Refused</p>
+                    <div class="val" id="drawer-refused">-</div>
+                </div>
+                <div class="drawer-stat-card">
+                    <p>Avg Approval Rate</p>
+                    <div class="val" id="drawer-rate">-%</div>
+                </div>
+            </div>
+            
+            <div>
+                <h3 style="font-size: 1rem; margin-bottom: 0.75rem; color: white; display: flex; align-items: center; gap: 0.5rem;">
+                    <i data-lucide="history" style="width: 16px; height: 16px; color: var(--accent-emerald);"></i>
+                    Historical Trend (2017-2026)
+                </h3>
+                <div class="drawer-chart-container">
+                    <canvas id="drawerChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- App Logic Script -->
+    <script src="app.js"></script>
+</body>
+</html>
